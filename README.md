@@ -375,6 +375,8 @@ reduction:
 | 16 | 890.02 ms | 306.94 ms | 2.90x |
 | 32 | 1872.25 ms | 641.88 ms | 2.92x |
 
+re-measured on an apple silicon (m-series) laptop, int8 model, batch 1, 128 tokens, 300 runs after warm-up: **p50 9.9 ms, p99 10.2 ms**. absolute latency depends on the cpu; the int8-vs-fp32 ratios above are what carry over.
+
 ---
 
 ### throughput comparison
@@ -428,7 +430,14 @@ the quantized model preserved prediction behavior while achieving significantly 
 
 ## serving layer
 
-inference is exposed through a fastapi application.
+inference is exposed through a fastapi application. a fresh clone can serve right away: the int8 model (`outputs/model_quantized.onnx`) and the tokenizer files (`outputs/best_model/tokenizer*.json`, `config.json`) are committed; only the fp32 training weights are left out.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+.venv/bin/uvicorn app:app --port 8000
+curl -s localhost:8000/moderate -H 'content-type: application/json' -d '{"texts": ["have a great day"]}'
+.venv/bin/python -m pytest -q        # 23 tests, model mocked
+```
 
 pipeline:
 

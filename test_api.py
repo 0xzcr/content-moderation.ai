@@ -16,14 +16,16 @@ def client():
          patch("app.AutoTokenizer") as mock_tok_cls:
 
         mock_sess = MagicMock()
-        mock_sess.run.return_value = [MOCK_LOGITS]
+        # one row of logits per text in the batch, like the real model
+        mock_sess.run.side_effect = lambda outputs, feeds: [np.repeat(MOCK_LOGITS, len(feeds["input_ids"]), axis=0)]
         mock_sess.get_providers.return_value = ["CPUExecutionProvider"]
         mock_sess_cls.return_value = mock_sess
 
         mock_tok = MagicMock()
-        mock_tok.return_value = {
-            "input_ids":      np.ones((1, 128), dtype=np.int64),
-            "attention_mask": np.ones((1, 128), dtype=np.int64),
+        # one encoded row per input text, like the real tokenizer
+        mock_tok.side_effect = lambda texts, **kwargs: {
+            "input_ids":      np.ones((len(texts), 128), dtype=np.int64),
+            "attention_mask": np.ones((len(texts), 128), dtype=np.int64),
         }
         mock_tok_cls.from_pretrained.return_value = mock_tok
 

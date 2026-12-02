@@ -79,8 +79,10 @@ def test_split_is_stratified(large_df):
 
 def test_split_no_overlap(large_df):
     train, val, test = stratified_split(large_df)
-    assert set(train.index).isdisjoint(set(val.index))
-    assert set(train.index).isdisjoint(set(test.index))
+    # each split resets its index, so compare the rows themselves (every text is unique)
+    assert set(train.text).isdisjoint(val.text)
+    assert set(train.text).isdisjoint(test.text)
+    assert set(val.text).isdisjoint(test.text)
 
 def test_weighted_sampler_length():
     labels = [0] * 800 + [1] * 200

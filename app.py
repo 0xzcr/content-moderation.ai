@@ -8,6 +8,7 @@ import asyncio
 import logging
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -26,10 +27,13 @@ logger = logging.getLogger(__name__)
 
 LABEL_NAMES    = ["safe", "toxic"]
 MAX_TEXT_LEN   = 1000
-MAX_BATCH_SIZE = 32
+MAX_BATCH_SIZE = 16   # p99 more than triples from batch 16 to 32 (see README benchmarks)
 MODEL_PATH     = "outputs/model_quantized.onnx"
 TOKENIZER_PATH = "outputs/best_model"
 MAX_SEQ_LEN    = 128
+
+# two workers: more would compete with onnx runtime's own intra-op threads
+INFERENCE_POOL = ThreadPoolExecutor(max_workers=2)
 
 
 class ModelState:
@@ -139,7 +143,7 @@ async def moderate(request: ModerationRequest) -> ModerationResponse:
     t0   = time.perf_counter()
     loop = asyncio.get_event_loop()
     try:
-        results = await loop.run_in_executor(None, _run_inference, request.texts)
+        results = await loop.run_in_executor(INFERENCE_POOL, _run_inference, request.texts)
     except Exception as e:
         logger.error(f"Inference failed: {e}")
         raise HTTPException(status_code=500, detail="Inference failed")

@@ -64,7 +64,7 @@ def test_rejects_too_long(client):
     assert client.post("/moderate", json={"texts": ["x" * 1001]}).status_code == 422
 
 def test_rejects_oversized_batch(client):
-    assert client.post("/moderate", json={"texts": ["t"] * 33}).status_code == 422
+    assert client.post("/moderate", json={"texts": ["t"] * 17}).status_code == 422
 
 def test_custom_request_id(client):
     resp = client.post("/moderate", json={"texts": ["hi"], "request_id": "abc-123"})
